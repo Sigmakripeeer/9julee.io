@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Предпросмотр</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --bg: #0b0f14;
+    --amber: #ffb347;
+    --ink: #eef1f6;
+    --muted: #7c879c;
+    --line: #232a35;
+    --face: #10151d;
+    --error: #ff6b6b;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+  }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 24px;
+    background-image: radial-gradient(circle at 50% 10%, rgba(255,179,71,0.06), transparent 60%);
+  }
+
+  .panel {
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+  }
+
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .eyebrow span { color: var(--amber); }
+
+  .subtitle {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 32px;
+  }
+
+  .lock-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  input[type="password"] {
+    width: 100%;
+    padding: 14px 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 20px;
+    letter-spacing: 0.3em;
+    text-align: center;
+    color: var(--ink);
+    background: var(--face);
+    border: 1.5px solid var(--line);
+    border-radius: 8px;
+    outline: none;
+    transition: border-color 0.2s ease;
+  }
+  input[type="password"]:focus { border-color: var(--amber); }
+  input[type="password"]::placeholder { color: var(--muted); letter-spacing: 0.1em; }
+
+  .submit-btn {
+    padding: 13px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--bg);
+    background: var(--amber);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: filter 0.2s ease, transform 0.1s ease;
+  }
+  .submit-btn:hover { filter: brightness(1.08); }
+  .submit-btn:active { transform: scale(0.98); }
+
+  .message {
+    margin-top: 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    min-height: 20px;
+  }
+  .message.error {
+    color: var(--error);
+    animation: shake 0.35s ease;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+
+  .back-link {
+    display: inline-block;
+    margin-top: 26px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.08em;
+  }
+  .back-link:hover { color: var(--ink); }
+
+  /* --- Unlocked state --- */
+  .unlocked {
+    display: none;
+  }
+
+  .typewriter-wrap {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(28px, 8vw, 44px);
+    font-weight: 700;
+    color: var(--amber);
+    letter-spacing: 0.02em;
+  }
+
+  .caret {
+    display: inline-block;
+    animation: blink 1s step-end infinite;
+    color: var(--amber);
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  .lock-form.hide, .header-lock.hide { display: none; }
+</style>
+</head>
+<body>
+
+  <div class="panel">
+    <div class="header-lock" id="headerLock">
+      <div class="eyebrow">Предпросмотр <span>·</span> доступ ограничен</div>
+      <div class="subtitle">введите пароль, чтобы посмотреть заранее</div>
+    </div>
+
+    <form class="lock-form" id="lockForm">
+      <input type="password" id="passwordInput" placeholder="пароль" autocomplete="off" inputmode="numeric" />
+      <button type="submit" class="submit-btn">Войти</button>
+      <div class="message" id="message"></div>
+    </form>
+
+    <div class="unlocked" id="unlocked">
+      <div class="typewriter-wrap"><span id="typewriterText"></span><span class="caret">|</span></div>
+    </div>
+
+    <a href="countdown-clock.html" class="back-link">← вернуться к таймеру</a>
+  </div>
+
+<script>
+  const CORRECT_PASSWORD = '1307';
+
+  const form = document.getElementById('lockForm');
+  const input = document.getElementById('passwordInput');
+  const message = document.getElementById('message');
+  const headerLock = document.getElementById('headerLock');
+  const unlocked = document.getElementById('unlocked');
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    const value = input.value.trim();
+
+    if (value === CORRECT_PASSWORD) {
+      message.textContent = '';
+      message.className = 'message';
+      form.classList.add('hide');
+      headerLock.classList.add('hide');
+      unlocked.style.display = 'block';
+      startTypewriter();
+    } else {
+      message.textContent = 'не правильный пароль, приходи 9 июля в 00:00))';
+      message.className = 'message error';
+      input.value = '';
+      input.focus();
+      // retrigger shake animation on repeated wrong attempts
+      void message.offsetWidth;
+      message.classList.remove('error');
+      void message.offsetWidth;
+      message.classList.add('error');
+    }
+  });
+
+  let typewriterStarted = false;
+  function startTypewriter() {
+    if (typewriterStarted) return;
+    typewriterStarted = true;
+    const textEl = document.getElementById('typewriterText');
+    const phrase = 'привет мир';
+    let i = 0;
+    const interval = setInterval(() => {
+      textEl.textContent = phrase.slice(0, i + 1);
+      i++;
+      if (i >= phrase.length) clearInterval(interval);
+    }, 150);
+  }
+</script>
+
+</body>
+</html>

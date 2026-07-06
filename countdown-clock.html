@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Отсчёт до 9 июля — часы</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --bg: #0b0f14;
+    --amber: #ffb347;
+    --ink: #eef1f6;
+    --muted: #7c879c;
+    --line: #232a35;
+    --face: #10151d;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+  }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 24px;
+    background-image: radial-gradient(circle at 50% 10%, rgba(255,179,71,0.06), transparent 60%);
+  }
+
+  .panel {
+    width: 100%;
+    max-width: 520px;
+    text-align: center;
+  }
+
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .eyebrow span { color: var(--amber); }
+
+  .target-date {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 28px;
+    letter-spacing: 0.04em;
+  }
+
+  /* --- Clock face --- */
+  .clock-wrap {
+    position: relative;
+    width: min(78vw, 340px);
+    height: min(78vw, 340px);
+    margin: 0 auto 30px;
+  }
+
+  svg { width: 100%; height: 100%; overflow: visible; }
+
+  .face-ring {
+    fill: var(--face);
+    stroke: var(--line);
+    stroke-width: 1.5;
+  }
+
+  .progress-arc {
+    fill: none;
+    stroke: var(--amber);
+    stroke-width: 4;
+    stroke-linecap: round;
+    transform: rotate(-90deg);
+    transform-origin: 150px 150px;
+    transition: stroke-dashoffset 0.3s linear;
+  }
+
+  .tick { stroke: var(--muted); stroke-width: 1.5; }
+  .tick.major { stroke: var(--ink); stroke-width: 2.5; }
+
+  .hand {
+    stroke-linecap: round;
+    transform-origin: 150px 150px;
+  }
+  .hand.hour { stroke: var(--ink); stroke-width: 5; }
+  .hand.minute { stroke: var(--ink); stroke-width: 3.5; }
+  .hand.second { stroke: var(--amber); stroke-width: 1.5; }
+
+  .center-dot { fill: var(--amber); }
+
+  .center-text {
+    font-family: 'JetBrains Mono', monospace;
+    fill: var(--muted);
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  /* --- Digital countdown --- */
+  .clock {
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    gap: clamp(4px, 1.6vw, 12px);
+    margin-bottom: 26px;
+  }
+  .unit { display: flex; flex-direction: column; align-items: center; min-width: 56px; }
+  .num {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 800;
+    font-size: clamp(26px, 7vw, 44px);
+    line-height: 1;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .label {
+    margin-top: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .sep {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: clamp(18px, 5vw, 30px);
+    color: var(--line);
+  }
+
+  .status-line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+    padding-top: 18px;
+  }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--amber);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(255,179,71,0.45); }
+    70%  { box-shadow: 0 0 0 8px rgba(255,179,71,0); }
+    100% { box-shadow: 0 0 0 0 rgba(255,179,71,0); }
+  }
+
+  .done {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(22px, 6vw, 34px);
+    font-weight: 800;
+    color: var(--amber);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dot { animation: none; }
+    .progress-arc { transition: none; }
+  }
+
+  .typewriter-wrap {
+    margin-top: 22px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(20px, 5vw, 32px);
+    font-weight: 700;
+    color: var(--amber);
+    letter-spacing: 0.02em;
+  }
+
+  .caret {
+    display: inline-block;
+    animation: blink 1s step-end infinite;
+    color: var(--amber);
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  .preview-btn {
+    display: inline-block;
+    margin-top: 30px;
+    padding: 12px 26px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink);
+    background: transparent;
+    border: 1.5px solid var(--line);
+    border-radius: 6px;
+    text-decoration: none;
+    transition: border-color 0.2s ease, color 0.2s ease;
+  }
+
+  .preview-btn:hover {
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+</style>
+</head>
+<body>
+
+  <div class="panel">
+    <div class="eyebrow">Обратный отсчёт <span>·</span> МСК</div>
+    <div class="target-date">до 9 июля, 00:00 (Москва, UTC+3)</div>
+
+    <div class="clock-wrap">
+      <svg viewBox="0 0 300 300">
+        <circle class="face-ring" cx="150" cy="150" r="140"></circle>
+
+        <!-- progress arc: fraction of the current day elapsed, in MSK -->
+        <circle id="progressArc" class="progress-arc" cx="150" cy="150" r="140"
+                stroke-dasharray="879.6" stroke-dashoffset="0"></circle>
+
+        <!-- tick marks -->
+        <g id="ticks"></g>
+
+        <line id="hourHand" class="hand hour" x1="150" y1="150" x2="150" y2="90"></line>
+        <line id="minuteHand" class="hand minute" x1="150" y1="150" x2="150" y2="60"></line>
+        <line id="secondHand" class="hand second" x1="150" y1="150" x2="150" y2="45"></line>
+
+        <circle class="center-dot" cx="150" cy="150" r="5"></circle>
+        <text class="center-text" x="150" y="205" text-anchor="middle">MSK</text>
+      </svg>
+    </div>
+
+    <div class="clock" id="digital">
+      <div class="unit"><div class="num" id="days">00</div><div class="label">дней</div></div>
+      <div class="sep">:</div>
+      <div class="unit"><div class="num" id="hours">00</div><div class="label">часы</div></div>
+      <div class="sep">:</div>
+      <div class="unit"><div class="num" id="minutes">00</div><div class="label">минуты</div></div>
+      <div class="sep">:</div>
+      <div class="unit"><div class="num" id="seconds">00</div><div class="label">секунды</div></div>
+    </div>
+
+    <div class="status-line">
+      <div class="dot"></div>
+      <span id="nowMsk">— загрузка времени МСК —</span>
+    </div>
+
+    <div id="typewriterWrap" class="typewriter-wrap" style="display:none;">
+      <span id="typewriterText" class="typewriter-text"></span><span class="caret">|</span>
+    </div>
+
+    <a href="preview.html" class="preview-btn">Предпросмотр</a>
+  </div>
+
+<script>
+  const targetUTC = Date.UTC(2026, 6, 8, 21, 0, 0); // 9 July 00:00 MSK = 8 July 21:00 UTC
+  const R = 140;
+  const CIRC = 2 * Math.PI * R;
+
+  const ticksG = document.getElementById('ticks');
+  for (let i = 0; i < 60; i++) {
+    const angle = (i / 60) * 360;
+    const isMajor = i % 5 === 0;
+    const r1 = isMajor ? 120 : 128;
+    const r2 = 135;
+    const rad = (angle - 90) * Math.PI / 180;
+    const x1 = 150 + r1 * Math.cos(rad);
+    const y1 = 150 + r1 * Math.sin(rad);
+    const x2 = 150 + r2 * Math.cos(rad);
+    const y2 = 150 + r2 * Math.sin(rad);
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+    line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+    line.setAttribute('class', 'tick' + (isMajor ? ' major' : ''));
+    ticksG.appendChild(line);
+  }
+
+  const hourHand = document.getElementById('hourHand');
+  const minuteHand = document.getElementById('minuteHand');
+  const secondHand = document.getElementById('secondHand');
+  const progressArc = document.getElementById('progressArc');
+  progressArc.setAttribute('stroke-dasharray', CIRC);
+
+  const daysEl = document.getElementById('days');
+  const hoursEl = document.getElementById('hours');
+  const minutesEl = document.getElementById('minutes');
+  const secondsEl = document.getElementById('seconds');
+  const nowMskEl = document.getElementById('nowMsk');
+  const digitalEl = document.getElementById('digital');
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  function getMskParts(date) {
+    const fmt = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Europe/Moscow',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+    }).formatToParts(date);
+    const map = {};
+    fmt.forEach(p => map[p.type] = p.value);
+    return { h: parseInt(map.hour), m: parseInt(map.minute), s: parseInt(map.second) };
+  }
+
+  function formatMskFull(date) {
+    return new Intl.DateTimeFormat('ru-RU', {
+      timeZone: 'Europe/Moscow',
+      day: '2-digit', month: 'long', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', second: '2-digit'
+    }).format(date);
+  }
+
+  function tick() {
+    const now = new Date();
+    const { h, m, s } = getMskParts(now);
+
+    // Analog hands reflect live Moscow time
+    const secDeg = (s / 60) * 360;
+    const minDeg = ((m + s / 60) / 60) * 360;
+    const hourDeg = (((h % 12) + m / 60) / 12) * 360;
+
+    secondHand.style.transform = `rotate(${secDeg}deg)`;
+    minuteHand.style.transform = `rotate(${minDeg}deg)`;
+    hourHand.style.transform = `rotate(${hourDeg}deg)`;
+
+    // Progress ring: how much of the current 24h day (MSK) has elapsed
+    const dayFraction = (h * 3600 + m * 60 + s) / 86400;
+    progressArc.setAttribute('stroke-dashoffset', CIRC * (1 - dayFraction));
+
+    nowMskEl.textContent = 'сейчас в Москве: ' + formatMskFull(now);
+
+    const diff = targetUTC - now.getTime();
+    if (diff <= 0) {
+      digitalEl.innerHTML = '<div class="done">Время пришло</div>';
+      startTypewriter();
+      return;
+    }
+
+    const totalSeconds = Math.floor(diff / 1000);
+    daysEl.textContent = pad(Math.floor(totalSeconds / 86400));
+    hoursEl.textContent = pad(Math.floor((totalSeconds % 86400) / 3600));
+    minutesEl.textContent = pad(Math.floor((totalSeconds % 3600) / 60));
+    secondsEl.textContent = pad(totalSeconds % 60);
+  }
+
+  let typewriterStarted = false;
+  function startTypewriter() {
+    if (typewriterStarted) return;
+    typewriterStarted = true;
+    const wrap = document.getElementById('typewriterWrap');
+    const textEl = document.getElementById('typewriterText');
+    wrap.style.display = 'block';
+    const phrase = 'привет мир';
+    let i = 0;
+    const interval = setInterval(() => {
+      textEl.textContent = phrase.slice(0, i + 1);
+      i++;
+      if (i >= phrase.length) clearInterval(interval);
+    }, 150);
+  }
+
+  tick();
+  setInterval(tick, 1000);
+</script>
+
+</body>
+</html>
